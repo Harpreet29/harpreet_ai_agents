@@ -1,0 +1,4 @@
+anthropic
+gTTS
+Pillow
+requests
