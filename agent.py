@@ -13,7 +13,6 @@ from zoneinfo import ZoneInfo
 
 import requests
 from anthropic import Anthropic
-from gtts import gTTS
 from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 E = os.environ
@@ -53,8 +52,8 @@ Rules:
 - Use a well-known verse or mantra you are fully sure of (Bhagavad Gita, Ramcharitmanas, Shiv Purana, Hanuman Chalisa, etc.) and give its exact source. If you are not sure of the exact wording, leave "shloka" empty and give only a short teaching with the general source.
 - Do not reuse these recent sources: {recent}
 - Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions.
-Return ONLY JSON with keys: heading, shloka, source, meaning, voiceover, caption, hashtags.
-heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. voiceover: 45-70 words, starts with the shloka recited slowly, then the meaning, in a calm, measured tone. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English."""
+Return ONLY JSON with keys: heading, shloka, source, meaning, caption, hashtags.
+heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English."""
     msg = Anthropic().messages.create(
         model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
     )
@@ -90,7 +89,7 @@ def wrap(d, text, f, width):
 def render_card(c, w, h, path, bg=None):
     if bg:  # your own photo, cropped to fit and darkened so the text stays readable
         photo = ImageOps.fit(ImageOps.exif_transpose(Image.open(bg)).convert("RGB"), (w, h), Image.LANCZOS)
-        img = Image.blend(photo, Image.new("RGB", (w, h), (0, 0, 0)), float(E.get("OVERLAY", "0.55")))
+        img = Image.blend(photo, Image.new("RGB", (w, h), (0, 0, 0)), float(E.get("OVERLAY") or "0.55"))
         d = ImageDraw.Draw(img)
     else:
         img = Image.new("RGB", (w, h))
@@ -122,34 +121,19 @@ def render_card(c, w, h, path, bg=None):
     img.save(path, quality=95)
 
 
-def speak(text, path):
-    """Calm, deep Hindi voice (Microsoft neural voice via edge-tts); falls back to gTTS if it fails."""
-    try:
-        import asyncio
-        import edge_tts
-        voice = E.get("TTS_VOICE", "hi-IN-MadhurNeural")  # or hi-IN-SwaraNeural (female)
-        asyncio.run(edge_tts.Communicate(text, voice, rate=E.get("TTS_RATE", "-12%"),
-                                         pitch=E.get("TTS_PITCH", "-4Hz")).save(path))
-        if os.path.getsize(path) < 1000:
-            raise RuntimeError("empty audio")
-    except Exception as e:
-        print(f"edge-tts failed ({e}); falling back to gTTS")
-        gTTS(text, lang="hi").save(path)
-
-
-def make_reel(card, voice_text, out, music=None):
-    voice = f"{OUT}/voice.mp3"
-    speak(voice_text, voice)
-    cmd = ["ffmpeg", "-y", "-loop", "1", "-i", card, "-i", voice]
-    if music:  # your audio from the music/ folder, kept under the voice
-        vol = E.get("MUSIC_VOLUME", "0.2")
-        cmd += ["-stream_loop", "-1", "-i", music, "-filter_complex",
-                f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]",
-                "-map", "0:v", "-map", "[a]"]
-    else:
-        cmd += ["-map", "0:v", "-map", "1:a"]
-    cmd += ["-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
-            "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out]
+def make_reel(card, out, music=None):
+    """Still card + your song from the music/ folder (no voiceover)."""
+    dur = int(E.get("REEL_SECONDS") or "15")
+    cmd = ["ffmpeg", "-y", "-loop", "1", "-i", card]
+    if music:
+        cmd += ["-ss", (E.get("MUSIC_START") or "0"), "-stream_loop", "-1", "-i", music,
+                "-af", f"volume={E.get('MUSIC_VOLUME') or '1.0'},afade=t=in:d=1,afade=t=out:st={dur - 2}:d=2"]
+    else:  # no song found: silent audio track so the Reel is still valid
+        print("WARNING: no audio in music/ folder, making a silent Reel")
+        cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
+    cmd += ["-map", "0:v", "-map", "1:a", "-t", str(dur),
+            "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
+            "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
         sys.exit("ffmpeg failed:\n" + r.stderr[-800:])
@@ -239,7 +223,7 @@ def main():
     media = card
     if kind == "reel":
         media = f"{OUT}/reel.mp4"
-        make_reel(card, c["voiceover"], media, music)
+        make_reel(card, media, music)
 
     tags = " ".join(h if h.startswith("#") else "#" + h for h in (x.replace(" ", "") for x in c["hashtags"][:5]))
     caption = f"{c['caption']}\n\n{tags}"
