@@ -45,14 +45,12 @@ Rules:
 - Do not reuse these recent sources: {recent}
 - Respectful, simple Hindi in Devanagari, warm tone. No miracle or superstition claims, no politics, no comparing religions.
 Return ONLY JSON with keys: heading, shloka, source, meaning, voiceover, caption, hashtags.
-heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. voiceover: 45-70 words, reads the shloka first, then the meaning, calm. caption: max 60 words, ends with a blessing or question. hashtags: list of 8, mix of Hindi and English."""
+heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. voiceover: 45-70 words, reads the shloka first, then the meaning, calm. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English."""
     msg = Anthropic().messages.create(
-        model=MODEL, max_tokens=1500, messages=[{"role": "user", "content": prompt}]
+        model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
     )
-    text = msg.content[0].text.strip().strip("`")
-    if text.startswith("json"):
-        text = text[4:]
-    return json.loads(text)
+    text = "".join(b.text for b in msg.content if b.type == "text")
+    return json.loads(text[text.index("{"): text.rindex("}") + 1])
 
 
 # ---------- 2. Media ----------
@@ -208,7 +206,7 @@ def main():
         media = f"{OUT}/reel.mp4"
         make_reel(card, c["voiceover"], media)
 
-    tags = " ".join(h if h.startswith("#") else "#" + h for h in (x.replace(" ", "") for x in c["hashtags"]))
+    tags = " ".join(h if h.startswith("#") else "#" + h for h in (x.replace(" ", "") for x in c["hashtags"][:5]))
     caption = f"{c['caption']}\n\n{tags}"
 
     offset = tg_latest_offset()
