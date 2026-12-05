@@ -6,7 +6,6 @@ import datetime as dt
 import glob
 import json
 import os
-import random
 import subprocess
 import sys
 import time
@@ -15,7 +14,7 @@ from zoneinfo import ZoneInfo
 import requests
 from anthropic import Anthropic
 from gtts import gTTS
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 E = os.environ
 HANDLE = E.get("HANDLE", "@yourhandle")
@@ -29,6 +28,16 @@ OUT = "out"
 # Weekday (Mon=0) -> deity. Edit freely.
 DEITIES = ["Shiv ji", "Hanuman ji", "Krishna ji", "Vishnu ji", "Lakshmi Maa", "Shiv ji", "Krishna ji"]
 REEL_DAYS = {0, 2, 4, 6}  # Reel on these weekdays, single image otherwise
+
+
+IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
+AUDIO_EXT = (".mp3", ".m4a", ".wav", ".aac")
+
+
+def pick(folder, exts, day):
+    """Rotate through the files in a folder, one per day (None if the folder is empty)."""
+    files = sorted(f for f in glob.glob(f"{folder}/*") if f.lower().endswith(exts))
+    return files[day % len(files)] if files else None
 
 
 def ok(r):
@@ -78,13 +87,18 @@ def wrap(d, text, f, width):
     return lines
 
 
-def render_card(c, w, h, path):
-    img = Image.new("RGB", (w, h))
-    d = ImageDraw.Draw(img)
-    top, bot = (122, 28, 28), (28, 10, 20)
-    for y in range(h):
-        t = y / h
-        d.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
+def render_card(c, w, h, path, bg=None):
+    if bg:  # your own photo, cropped to fit and darkened so the text stays readable
+        photo = ImageOps.fit(ImageOps.exif_transpose(Image.open(bg)).convert("RGB"), (w, h), Image.LANCZOS)
+        img = Image.blend(photo, Image.new("RGB", (w, h), (0, 0, 0)), float(E.get("OVERLAY", "0.55")))
+        d = ImageDraw.Draw(img)
+    else:
+        img = Image.new("RGB", (w, h))
+        d = ImageDraw.Draw(img)
+        top, bot = (122, 28, 28), (28, 10, 20)
+        for y in range(h):
+            t = y / h
+            d.line([(0, y), (w, y)], fill=tuple(int(top[i] + (bot[i] - top[i]) * t) for i in range(3)))
     gold, cream = (255, 200, 90), (255, 245, 225)
     m = 90
     y = int(h * 0.08)
@@ -108,14 +122,14 @@ def render_card(c, w, h, path):
     img.save(path, quality=95)
 
 
-def make_reel(card, voice_text, out):
+def make_reel(card, voice_text, out, music=None):
     voice = f"{OUT}/voice.mp3"
     gTTS(voice_text, lang="hi").save(voice)
-    music = glob.glob("music/*.mp3")
     cmd = ["ffmpeg", "-y", "-loop", "1", "-i", card, "-i", voice]
-    if music:  # royalty-free background music, kept quiet under the voice
-        cmd += ["-stream_loop", "-1", "-i", random.choice(music), "-filter_complex",
-                "[2:a]volume=0.12[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]",
+    if music:  # your audio from the music/ folder, kept under the voice
+        vol = E.get("MUSIC_VOLUME", "0.2")
+        cmd += ["-stream_loop", "-1", "-i", music, "-filter_complex",
+                f"[2:a]volume={vol}[m];[1:a][m]amix=inputs=2:duration=first:normalize=0[a]",
                 "-map", "0:v", "-map", "[a]"]
     else:
         cmd += ["-map", "0:v", "-map", "1:a"]
@@ -200,11 +214,12 @@ def main():
     c = generate(DEITIES[wd], now, [h["source"] for h in hist[-30:] if h.get("source")])
     os.makedirs(OUT, exist_ok=True)
     card = f"{OUT}/card.jpg"
-    render_card(c, 1080, 1920 if kind == "reel" else 1350, card)
+    day = now.timetuple().tm_yday
+    render_card(c, 1080, 1920 if kind == "reel" else 1350, card, pick("backgrounds", IMG_EXT, day))
     media = card
     if kind == "reel":
         media = f"{OUT}/reel.mp4"
-        make_reel(card, c["voiceover"], media)
+        make_reel(card, c["voiceover"], media, pick("music", AUDIO_EXT, day))
 
     tags = " ".join(h if h.startswith("#") else "#" + h for h in (x.replace(" ", "") for x in c["hashtags"][:5]))
     caption = f"{c['caption']}\n\n{tags}"
