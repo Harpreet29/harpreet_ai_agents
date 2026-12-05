@@ -27,3 +27,10 @@ No reply within 3 hours = skipped.
 - Always check the shloka and its source before tapping Post. AI can misquote.
 - Only use music you have rights to.
 - If Instagram rejects a call, the error shows in the Actions log. GRAPH_VERSION can be set via env.
+
+## Your own backgrounds and audio
+- Put photos (.jpg/.png/.webp) in a `backgrounds/` folder and audio (.mp3/.m4a/.wav) in a `music/` folder in the repo.
+- Each day the agent uses the next file in each folder, cycling through them (sorted by file name).
+- Audio is used on Reel days only. To make every day a Reel, set REEL_DAYS = {0,1,2,3,4,5,6} in agent.py.
+- Photos are cropped to fit and darkened so text stays readable. Optional repo secrets (or env): OVERLAY (0 to 1, default 0.55) and MUSIC_VOLUME (default 0.2).
+- The repo is public, so only upload files you are happy for anyone to see and that you have the rights to use.
