@@ -52,9 +52,9 @@ def generate(deity, now, recent):
 Rules:
 - Use a well-known verse or mantra you are fully sure of (Bhagavad Gita, Ramcharitmanas, Shiv Purana, Hanuman Chalisa, etc.) and give its exact source. If you are not sure of the exact wording, leave "shloka" empty and give only a short teaching with the general source.
 - Do not reuse these recent sources: {recent}
-- Respectful, simple Hindi in Devanagari, warm tone. No miracle or superstition claims, no politics, no comparing religions.
+- Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions.
 Return ONLY JSON with keys: heading, shloka, source, meaning, voiceover, caption, hashtags.
-heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. voiceover: 45-70 words, reads the shloka first, then the meaning, calm. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English."""
+heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. voiceover: 45-70 words, starts with the shloka recited slowly, then the meaning, in a calm, measured tone. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English."""
     msg = Anthropic().messages.create(
         model=MODEL, max_tokens=4000, messages=[{"role": "user", "content": prompt}]
     )
@@ -122,9 +122,24 @@ def render_card(c, w, h, path, bg=None):
     img.save(path, quality=95)
 
 
+def speak(text, path):
+    """Calm, deep Hindi voice (Microsoft neural voice via edge-tts); falls back to gTTS if it fails."""
+    try:
+        import asyncio
+        import edge_tts
+        voice = E.get("TTS_VOICE", "hi-IN-MadhurNeural")  # or hi-IN-SwaraNeural (female)
+        asyncio.run(edge_tts.Communicate(text, voice, rate=E.get("TTS_RATE", "-12%"),
+                                         pitch=E.get("TTS_PITCH", "-4Hz")).save(path))
+        if os.path.getsize(path) < 1000:
+            raise RuntimeError("empty audio")
+    except Exception as e:
+        print(f"edge-tts failed ({e}); falling back to gTTS")
+        gTTS(text, lang="hi").save(path)
+
+
 def make_reel(card, voice_text, out, music=None):
     voice = f"{OUT}/voice.mp3"
-    gTTS(voice_text, lang="hi").save(voice)
+    speak(voice_text, voice)
     cmd = ["ffmpeg", "-y", "-loop", "1", "-i", card, "-i", voice]
     if music:  # your audio from the music/ folder, kept under the voice
         vol = E.get("MUSIC_VOLUME", "0.2")
