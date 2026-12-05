@@ -27,7 +27,7 @@ OUT = "out"
 
 # Weekday (Mon=0) -> deity. Edit freely.
 DEITIES = ["Shiv ji", "Hanuman ji", "Krishna ji", "Vishnu ji", "Lakshmi Maa", "Shiv ji", "Krishna ji"]
-REEL_DAYS = {0, 2, 4, 6}  # Reel on these weekdays, single image otherwise
+REEL_DAYS = {0, 1, 2, 3, 4, 5, 6}  # every day is a Reel (remove days to make them single-image posts)
 
 
 IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
@@ -135,7 +135,9 @@ def make_reel(card, voice_text, out, music=None):
         cmd += ["-map", "0:v", "-map", "1:a"]
     cmd += ["-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
             "-c:a", "aac", "-b:a", "160k", "-shortest", "-movflags", "+faststart", out]
-    subprocess.run(cmd, check=True, capture_output=True)
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        sys.exit("ffmpeg failed:\n" + r.stderr[-800:])
 
 
 # ---------- 3. Telegram approval ----------
@@ -215,11 +217,14 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     card = f"{OUT}/card.jpg"
     day = now.timetuple().tm_yday
-    render_card(c, 1080, 1920 if kind == "reel" else 1350, card, pick("backgrounds", IMG_EXT, day))
+    bg = pick("backgrounds", IMG_EXT, day)
+    music = pick("music", AUDIO_EXT, day) if kind == "reel" else None
+    print(f"Post type: {kind} | background: {bg} | music: {music}")
+    render_card(c, 1080, 1920 if kind == "reel" else 1350, card, bg)
     media = card
     if kind == "reel":
         media = f"{OUT}/reel.mp4"
-        make_reel(card, c["voiceover"], media, pick("music", AUDIO_EXT, day))
+        make_reel(card, c["voiceover"], media, music)
 
     tags = " ".join(h if h.startswith("#") else "#" + h for h in (x.replace(" ", "") for x in c["hashtags"][:5]))
     caption = f"{c['caption']}\n\n{tags}"
