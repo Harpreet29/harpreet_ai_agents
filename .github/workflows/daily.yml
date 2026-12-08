@@ -1,9 +1,13 @@
-# Save this file in your repo as: .github/workflows/daily.yml
 name: Daily devotional post
 on:
   schedule:
-    - cron: "30 1 * * *"   # 07:00 IST. Change if you want another time (cron is in UTC)
-  workflow_dispatch:         # lets you run it manually to test
+    - cron: "30 1 * * *"   # 07:00 IST (cron is in UTC). GitHub can start scheduled runs a few minutes late.
+  workflow_dispatch:         # run it by hand to test
+    inputs:
+      agents:
+        description: "Only run these agents, comma separated (e.g. shiv,krishna). Empty = all."
+        required: false
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -17,19 +21,14 @@ jobs:
           python-version: "3.12"
       - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core libfribidi0 ffmpeg
       - run: pip install -r requirements.txt
-      - run: python agent.py
+      - run: python run_all.py
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-          IG_USER_ID: ${{ secrets.IG_USER_ID }}
-          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
-          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
-          HANDLE: ${{ secrets.HANDLE }}
+          # All repo secrets, so adding an Instagram account never needs a change here.
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          ONLY_AGENTS: ${{ github.event.inputs.agents }}
       - name: Save history
         if: always()
         run: |
           git config user.name "agent"
           git config user.email "agent@users.noreply.github.com"
-          git add history.json && git commit -m "Update history" && git push || true
+          git add agents/*/history.json && git commit -m "Update history" && git push || true

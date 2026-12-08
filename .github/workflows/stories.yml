@@ -1,7 +1,11 @@
-# Save this file in your repo as: .github/workflows/stories.yml
 name: Make Story clips
 on:
   workflow_dispatch:        # run it by hand: Actions -> Make Story clips -> Run workflow
+    inputs:
+      agent:
+        description: "Which account's backgrounds/ folder to use (folder name inside agents/)"
+        required: true
+        default: "shiv"
 jobs:
   stories:
     runs-on: ubuntu-latest
@@ -15,6 +19,7 @@ jobs:
       - run: pip install pillow numpy
       - run: python make_stories.py
         env:
+          AGENT: ${{ github.event.inputs.agent }}
           HANDLE: ${{ secrets.HANDLE }}
       - uses: actions/upload-artifact@v4
         with:

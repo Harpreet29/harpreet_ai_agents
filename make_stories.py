@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Turn every photo in backgrounds/ into a looping animated Story (MP4 + GIF) in stories/.
+"""Turn every photo in agents/<AGENT>/backgrounds/ into a looping animated Story (MP4 + GIF) in stories/.
 
 Effects: slow zoom and drift, soft pulsing golden glow, rising sparks, optional Hindi text and handle.
 Optional text per photo: put a file with the same name and .txt next to it (line 1 = big text, line 2 = small text).
-Settings (environment variables, all optional): HANDLE, SECONDS (default 6), TEXT1, TEXT2 (used when a photo has no .txt).
+Settings (environment variables): AGENT (account folder inside agents/, default shiv), HANDLE (optional), SECONDS (default 6), TEXT1, TEXT2 (used when a photo has no .txt).
 """
 import glob
 import math
@@ -22,6 +22,7 @@ DEFAULT_T1, DEFAULT_T2 = E.get("TEXT1") or "", E.get("TEXT2") or ""
 W, H, FPS = 720, 1280, 30          # rendered at 720x1280, exported at 1080x1920
 CW, CH = 1080, 1920                # working canvas for the photo (crisper zooming)
 IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
+AGENT = E.get("AGENT") or "shiv"
 OUT = "stories"
 GOLD = np.array([255.0, 200.0, 90.0])
 
@@ -117,10 +118,10 @@ def render(path, base, t1, t2):
 
 
 def main():
-    dirs = [d for d in os.listdir(".") if os.path.isdir(d) and d.lower() == "backgrounds"]
-    files = sorted(f for d in dirs for f in glob.glob(f"{d}/**/*", recursive=True) if f.lower().endswith(IMG_EXT))
+    folder = f"agents/{AGENT}/backgrounds"
+    files = sorted(f for f in glob.glob(f"{folder}/**/*", recursive=True) if f.lower().endswith(IMG_EXT))
     if not files:
-        sys.exit("No photos found in the backgrounds/ folder.")
+        sys.exit(f"No photos found in {folder}/")
     os.makedirs(OUT, exist_ok=True)
     for n, path in enumerate(files, 1):
         stem = os.path.splitext(os.path.basename(path))[0]
