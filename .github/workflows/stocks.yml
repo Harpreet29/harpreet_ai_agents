@@ -1,4 +1,4 @@
-name: Stock analysis
+name: Stock analysis (daily briefing)
 on:
   schedule:
     - cron: "15 3 * * 1-5"   # 08:45 IST on weekdays, before the 09:15 market open (cron is in UTC)
@@ -15,6 +15,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -r stocks/requirements.txt
-      - run: python -m stocks.analyst
+      - run: python -m stocks.analyst briefing
         env:
           SECRETS_JSON: ${{ toJSON(secrets) }}

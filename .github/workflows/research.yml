@@ -1,0 +1,52 @@
+name: Stock research report
+# Run by hand: Actions -> Stock research report -> Run workflow.
+# Sends a short summary to Telegram and attaches the full report as a Word file.
+on:
+  workflow_dispatch:
+    inputs:
+      company:
+        description: "Company name, e.g. Reliance Industries"
+        required: true
+      ticker:
+        description: "Yahoo Finance ticker, e.g. RELIANCE.NS (NSE) or RELIANCE.BO (BSE)"
+        required: true
+      skill:
+        description: "Which report"
+        type: choice
+        required: true
+        default: deep-dive
+        options:
+          - deep-dive
+          - growth-triggers
+          - forensic-audit
+          - forecast-model
+      peers:
+        description: "Optional peer tickers, comma separated (e.g. TCS.NS,INFY.NS)"
+        required: false
+        default: ""
+      web_search:
+        description: "Let Claude search the web (slower, costs more, finds guidance and news)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y pandoc
+      - run: pip install -r stocks/requirements-research.txt
+      - run: python -m stocks.analyst research
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          # Inputs go in through the environment, never pasted into the shell command.
+          COMPANY: ${{ github.event.inputs.company }}
+          TICKER: ${{ github.event.inputs.ticker }}
+          SKILL: ${{ github.event.inputs.skill }}
+          PEERS: ${{ github.event.inputs.peers }}
+          WEB_SEARCH: ${{ github.event.inputs.web_search }}

@@ -48,3 +48,10 @@ def poll(offset):
 
 def say(text):
     requests.post(f"{TG}/sendMessage", data={"chat_id": CHAT, "text": text}, timeout=30)
+
+
+def send_document(path, caption=""):
+    """Attach a file (docx, pdf, md...) to the chat."""
+    with open(path, "rb") as fh:
+        ok(requests.post(f"{TG}/sendDocument", data={"chat_id": CHAT, "caption": caption[:1000]},
+                         files={"document": fh}, timeout=300))

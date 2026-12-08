@@ -46,12 +46,31 @@ No workflow change is needed. The Telegram, Anthropic and Cloudinary secrets are
 - Each account rotates through its own backgrounds/ and music/ files by day of the year (sorted by file name). Optional secrets or env: OVERLAY (0 to 1, default 0.55), MUSIC_VOLUME (default 1.0), REEL_SECONDS (default 15), WAIT_MINUTES (default 180).
 - Story clips: Actions -> Make Story clips -> choose the account folder.
 
-## Stock analysis agent (Telegram message, no Instagram)
+## Stock analysis agent (results come to Telegram, no Instagram)
 
-Separate from the Instagram accounts. Weekdays at 08:45 IST it reads `skills/stock-analysis/SKILL.md`, computes indicators for the tickers in `stocks/watchlist.txt` (via Yahoo Finance), has Claude write a briefing following the skill, and sends it to your Telegram. It needs no new secrets (it uses `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+Separate from the Instagram accounts. It has two modes and uses the same Telegram and Anthropic secrets (no new secrets).
 
-- Change what the analysis covers and how it is written: edit `skills/stock-analysis/SKILL.md`.
-- Change the stocks: edit `stocks/watchlist.txt` (NSE tickers end in `.NS`, BSE in `.BO`).
-- Change the time: edit the cron in `.github/workflows/stocks.yml` (UTC).
-- Test now: Actions -> Stock analysis -> Run workflow.
-- Automated analysis from price data only; it is not financial advice. Verify before acting.
+**1. Daily briefing** (`stocks.yml`, weekdays 08:45 IST)
+Computes price indicators for the tickers in `stocks/watchlist.txt`, and Claude writes a short briefing following `skills/daily-briefing/SKILL.md`. Arrives as a Telegram message.
+
+**2. Research report on demand** (`research.yml`)
+Actions -> Stock research report -> Run workflow. Choose the company, its Yahoo ticker (`RELIANCE.NS`, NSE; `.BO`, BSE), the report, optional peers and web search on/off. You get a short summary as a Telegram message and the full report attached as a Word file.
+
+| Skill (`skills/<name>/SKILL.md`) | Output |
+|---|---|
+| `deep-dive` | 18-section research memo, one-page summary first, with a 5-year price chart and key events |
+| `growth-triggers` | one-page growth triggers with conviction tags |
+| `forensic-audit` | forensic and governance audit with red-flag matrix and verdict |
+| `forecast-model` | 3-year forecast, assumptions and rationale, bear/base/bull exit valuations (tables in Word, not Excel) |
+
+Each skill is a plain text file: edit it to change what the report covers. `{COMPANY}` and `{TICKER}` are filled in automatically. Skills must never ask questions; the run is unattended (the wrapper in `stocks/analyst.py` also enforces this).
+
+Where the report gets its facts:
+- Yahoo Finance data pack (price, ratios, annual and quarterly statements, optional peers).
+- Web search (Claude searches for filings, guidance and news). Needs web search enabled for your Anthropic API key; if it is not, the run continues without it and says so.
+- Your own documents: put concall transcripts or annual reports in `research/<TICKER>/` (PDF, txt or md; up to 5 PDFs and 24 MB). **This repo is public, so anything you commit there is visible to everyone.**
+
+Notes
+- Reports can take 10 to 25 minutes and cost more than the daily briefing (long outputs plus web search).
+- The report text is never printed in the Actions log (logs of a public repo are public) and is not uploaded as an artifact. It goes to Telegram only.
+- Automated analysis from public data. Not financial advice; check the numbers against the filings before acting.
