@@ -1,0 +1,7 @@
+# One Yahoo Finance ticker per line. NSE stocks end in .NS, BSE in .BO. Lines starting with # are ignored.
+# These are placeholders: replace with your own.
+^NSEI
+RELIANCE.NS
+TCS.NS
+INFY.NS
+HDFCBANK.NS

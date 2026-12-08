@@ -45,3 +45,13 @@ No workflow change is needed. The Telegram, Anthropic and Cloudinary secrets are
 - Scheduled runs on GitHub can start a few minutes late.
 - Each account rotates through its own backgrounds/ and music/ files by day of the year (sorted by file name). Optional secrets or env: OVERLAY (0 to 1, default 0.55), MUSIC_VOLUME (default 1.0), REEL_SECONDS (default 15), WAIT_MINUTES (default 180).
 - Story clips: Actions -> Make Story clips -> choose the account folder.
+
+## Stock analysis agent (Telegram message, no Instagram)
+
+Separate from the Instagram accounts. Weekdays at 08:45 IST it reads `skills/stock-analysis/SKILL.md`, computes indicators for the tickers in `stocks/watchlist.txt` (via Yahoo Finance), has Claude write a briefing following the skill, and sends it to your Telegram. It needs no new secrets (it uses `ANTHROPIC_API_KEY`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`).
+
+- Change what the analysis covers and how it is written: edit `skills/stock-analysis/SKILL.md`.
+- Change the stocks: edit `stocks/watchlist.txt` (NSE tickers end in `.NS`, BSE in `.BO`).
+- Change the time: edit the cron in `.github/workflows/stocks.yml` (UTC).
+- Test now: Actions -> Stock analysis -> Run workflow.
+- Automated analysis from price data only; it is not financial advice. Verify before acting.
