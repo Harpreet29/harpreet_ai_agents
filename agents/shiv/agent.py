@@ -26,6 +26,6 @@ def generate(now, recent):
 Rules:
 - Use a well-known verse or mantra you are fully sure of (Shiv Purana) and give its exact source. If you are not sure of the exact wording, leave "shloka" empty and give only a short teaching with the general source.
 - Do not reuse these recent sources: {recent}
-- Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions.
+- Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions. The image has a photo, make sure you do not write on top of the face in the image.
 Return ONLY JSON with keys: heading, shloka, source, meaning, caption, hashtags.
 heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English.""")
