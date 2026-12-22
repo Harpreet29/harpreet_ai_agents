@@ -88,17 +88,59 @@ def render_card(c, w, h, path, handle, style=None, bg=None):
     img.save(path, quality=95)
 
 
-def make_reel(card, out, music=None):
+def speak(text, out):
+    """Child-like Hindi voice (adult voice with raised pitch). Returns out, or None if it fails."""
+    r = subprocess.run(["edge-tts", "--voice", E.get("VOICE") or "hi-IN-SwaraNeural",
+                        f"--pitch={E.get('VOICE_PITCH') or '+30Hz'}", f"--rate={E.get('VOICE_RATE') or '-15%'}", f"--volume={E.get('VOICE_SOFTNESS') or '-10%'}",
+                        "--text", text, "--write-media", out], capture_output=True, text=True, timeout=120)
+    if r.returncode or not os.path.getsize(out):
+        print("WARNING: voice failed, using music only:\n" + r.stderr[-300:])
+        return None
+    return out
+
+
+def seconds(path):
+    r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                       capture_output=True, text=True, check=True)
+    return float(r.stdout)
+
+
+def make_reel(card, out, music=None, hook=None, voices=None):
     """Still card + a song from the account's music/ folder (no voiceover)."""
     dur = int(E.get("REEL_SECONDS") or "15")
-    cmd = ["ffmpeg", "-y", "-loop", "1", "-i", card]
+    hs = float(E.get("HOOK_SECONDS") or "3")
+    if voices:  # each screen lasts as long as its narration
+        hs = round(seconds(voices[0]) + 0.7, 2)
+        dur = round(hs + seconds(voices[1]) + 1.5, 2)
+    cmd = ["ffmpeg", "-y"]
+    if hook:  # question alone first, then the full card with the answer
+        cmd += ["-loop", "1", "-framerate", "30", "-t", str(hs), "-i", hook,
+                "-loop", "1", "-framerate", "30", "-t", str(dur - hs), "-i", card]
+    else:
+        cmd += ["-loop", "1", "-i", card]
+    a = 2 if hook else 1  # index of the audio input
     if music:
         cmd += ["-ss", (E.get("MUSIC_START") or "0"), "-stream_loop", "-1", "-i", music,
                 "-af", f"volume={E.get('MUSIC_VOLUME') or '1.0'},afade=t=in:d=1,afade=t=out:st={dur - 2}:d=2"]
     else:  # no song found: silent audio track so the Reel is still valid
         print("WARNING: no audio in music/ folder, making a silent Reel")
         cmd += ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
-    cmd += ["-map", "0:v", "-map", "1:a", "-t", str(dur),
+    if hook:
+        cmd += ["-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]"]
+    amap = f"{a}:a"
+    if voices:  # soft music under the voice
+        af = cmd.index("-af") if "-af" in cmd else None
+        bed = cmd.pop(af + 1) if af else "anull"
+        if af:
+            cmd.pop(af)
+        cmd += ["-i", voices[0], "-i", voices[1]]
+        mix = (f"[{a}:a]{bed},volume={E.get('BED_VOLUME') or '0.15'}[m];"
+               f"[{a + 1}:a]adelay=200:all=1[q];[{a + 2}:a]adelay={int((hs + 0.3) * 1000)}:all=1[r];"
+               "[m][q][r]amix=inputs=3:duration=first:normalize=0[au]")
+        i = cmd.index("-filter_complex") + 1
+        cmd[i] += ";" + mix
+        amap = "[au]"
+    cmd += ["-map", "[v]" if hook else "0:v", "-map", amap, "-t", str(dur),
             "-c:v", "libx264", "-tune", "stillimage", "-pix_fmt", "yuv420p", "-r", "30",
             "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out]
     r = subprocess.run(cmd, capture_output=True, text=True)
@@ -117,5 +159,14 @@ def build_media(content, kind, workdir, handle, style, assets, day):
     if kind != "reel":
         return card
     reel = f"{workdir}/reel.mp4"
-    make_reel(card, reel, music)
+    hook = None
+    if content.get("heading"):
+        hook = f"{workdir}/hook.jpg"
+        render_card({"heading": content["heading"]}, 1080, 1920, hook, handle, style, bg)
+    voices = None
+    if hook and content.get("meaning"):
+        q = speak(content["heading"], f"{workdir}/q.mp3")
+        r = q and speak(content["meaning"], f"{workdir}/a.mp3")
+        voices = [q, r] if r else None
+    make_reel(card, reel, music, hook, voices)
     return reel
