@@ -1,5 +1,12 @@
 """Account: Shiv ji / Krishna ji / Hanuman ji daily Hindi devotional post (original account)."""
+import json
+import os
+
 from core.llm import ask_json
+
+SERIES = "शिव पुराण सीख"
+SERIES_START = "2026-12-23"  # posts from this date are numbered 1, 2, 3...
+SEND_LINE = "जिसे आज इसकी आवश्यकता हो, उन्हें यह अवश्य भेजें। 🙏"
 
 # Which GitHub secrets belong to this account.
 # "" = the original names (IG_USER_ID, IG_ACCESS_TOKEN, HANDLE), so nothing needs renaming.
@@ -19,13 +26,23 @@ def topic(now):
     return DEITIES[now.weekday()]
 
 
+def next_part():
+    try:
+        with open(os.path.join(os.path.dirname(__file__), "history.json"), encoding="utf-8") as fh:
+            return 1 + sum(h["date"] >= SERIES_START for h in json.load(fh))
+    except (OSError, ValueError):
+        return 1
+
+
 def generate(now, recent):
     """Return a dict with: heading, shloka, source, meaning, caption, hashtags (list of 5)."""
     deity = topic(now)
-    return ask_json(f"""Create today's Hindi devotional Instagram post about {deity}. Date: {now:%A, %d %B %Y}.
+    c = ask_json(f"""Create today's Hindi devotional Instagram post about {deity}. Date: {now:%A, %d %B %Y}.
 Rules:
 - Use a well-known verse or mantra you are fully sure of (Shiv Purana) and give its exact source. If you are not sure of the exact wording, leave "shloka" empty and give only a short teaching with the general source.
 - Do not reuse these recent sources: {recent}
 - Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions. The image has a photo, make sure you do not write on top of the face in the image.
 Return ONLY JSON with keys: heading, shloka, source, meaning, caption, hashtags.
-heading: max 6 words. shloka: max 2 lines. meaning: max 35 words. caption: max 60 words, ends with a blessing or question. hashtags: list of exactly 5, mix of Hindi and English.""")
+heading: the hook, a curious question of max 8 words that the meaning answers. shloka: max 2 lines. meaning: max 35 words. caption: max 50 words, ends with one genuine question about the viewer's own life or learning. Never ask people to type, like, share or follow. hashtags: list of exactly 5, mix of Hindi and English.""")
+    c["caption"] = f"{SERIES} {next_part()}\n\n{c['caption']}\n\n{SEND_LINE}"
+    return c
