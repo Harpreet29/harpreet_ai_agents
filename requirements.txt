@@ -1,3 +1,4 @@
 anthropic
 Pillow
 requests
+edge-tts==7.4.2
