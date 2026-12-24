@@ -91,7 +91,7 @@ def render_card(c, w, h, path, handle, style=None, bg=None):
 def speak(text, out):
     """Calm, mature Hindi male voice. Returns out, or None if it fails."""
     r = subprocess.run(["edge-tts", "--voice", E.get("VOICE") or "hi-IN-MadhurNeural",
-                        f"--pitch={E.get('VOICE_PITCH') or '-18Hz'}", f"--rate={E.get('VOICE_RATE') or '-18%'}", f"--volume={E.get('VOICE_SOFTNESS') or '+0%'}",
+                        f"--pitch={E.get('VOICE_PITCH') or '-10Hz'}", f"--rate={E.get('VOICE_RATE') or '-15%'}", f"--volume={E.get('VOICE_SOFTNESS') or '-8%'}",
                         "--text", text, "--write-media", out], capture_output=True, text=True, timeout=120)
     if r.returncode or not os.path.getsize(out):
         print("WARNING: voice failed, using music only:\n" + r.stderr[-300:])
@@ -134,7 +134,7 @@ def make_reel(card, out, music=None, hook=None, voices=None):
         if af:
             cmd.pop(af)
         cmd += ["-i", voices[0], "-i", voices[1]]
-        echo = E.get("VOICE_ECHO") or "bass=g=4,aecho=0.8:0.8:60|120:0.25|0.15"
+        echo = E.get("VOICE_ECHO") or "bass=g=2,treble=g=-3,aecho=0.8:0.85:60:0.15"
         mix = (f"[{a}:a]{bed},volume={E.get('BED_VOLUME') or '0.15'}[m];"
                f"[{a + 1}:a]{echo},adelay=200:all=1[q];[{a + 2}:a]{echo},adelay={int((hs + 0.3) * 1000)}:all=1[r];"
                "[m][q][r]amix=inputs=3:duration=first:normalize=0[au]")
