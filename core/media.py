@@ -89,9 +89,9 @@ def render_card(c, w, h, path, handle, style=None, bg=None):
 
 
 def speak(text, out):
-    """Child-like Hindi voice (adult voice with raised pitch). Returns out, or None if it fails."""
-    r = subprocess.run(["edge-tts", "--voice", E.get("VOICE") or "hi-IN-SwaraNeural",
-                        f"--pitch={E.get('VOICE_PITCH') or '+30Hz'}", f"--rate={E.get('VOICE_RATE') or '-15%'}", f"--volume={E.get('VOICE_SOFTNESS') or '-10%'}",
+    """Calm, mature Hindi male voice. Returns out, or None if it fails."""
+    r = subprocess.run(["edge-tts", "--voice", E.get("VOICE") or "hi-IN-MadhurNeural",
+                        f"--pitch={E.get('VOICE_PITCH') or '-6Hz'}", f"--rate={E.get('VOICE_RATE') or '-12%'}", f"--volume={E.get('VOICE_SOFTNESS') or '+0%'}",
                         "--text", text, "--write-media", out], capture_output=True, text=True, timeout=120)
     if r.returncode or not os.path.getsize(out):
         print("WARNING: voice failed, using music only:\n" + r.stderr[-300:])
