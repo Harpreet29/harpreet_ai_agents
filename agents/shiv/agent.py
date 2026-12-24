@@ -43,6 +43,6 @@ Rules:
 - Do not reuse these recent sources: {recent}
 - Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions. The image has a photo, make sure you do not write on top of the face in the image.
 Return ONLY JSON with keys: heading, shloka, source, meaning, caption, hashtags.
-heading: the hook, a curious question of max 8 words that the meaning answers. shloka: max 2 lines. meaning: max 35 words. caption: max 50 words, ends with one genuine question about the viewer's own life or learning. Never ask people to type, like, share or follow. hashtags: list of exactly 5, mix of Hindi and English.""")
+Write heading and meaning in pure, natural, grammatically correct Hindi that sounds good read aloud: short sentences, clear punctuation, no English words. heading: the hook, a curious question of max 8 words that the meaning answers. shloka: max 2 lines. meaning: max 35 words. caption: max 50 words, ends with one genuine question about the viewer's own life or learning. Never ask people to type, like, share or follow. hashtags: list of exactly 5, mix of Hindi and English.""")
     c["caption"] = f"{SERIES} {next_part()}\n\n{c['caption']}\n\n{SEND_LINE}"
     return c
