@@ -88,32 +88,10 @@ def render_card(c, w, h, path, handle, style=None, bg=None):
     img.save(path, quality=95)
 
 
-def elevenlabs(text, out):
-    """Narrate with ElevenLabs. Returns out, or None if it fails."""
-    import requests
-    voice = E.get("ELEVENLABS_VOICE_ID") or "SmpN7GDUWZlw5JBHA73U"
-    try:
-        r = requests.post(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}",
-                          headers={"xi-api-key": E["ELEVENLABS_API_KEY"]},
-                          json={"text": text, "model_id": E.get("ELEVENLABS_MODEL") or "eleven_multilingual_v2"},
-                          timeout=120)
-    except requests.RequestException as e:
-        print(f"WARNING: ElevenLabs failed: {e}")
-        return None
-    if not r.ok:
-        print(f"WARNING: ElevenLabs failed ({r.status_code}): {r.text[:300]}")
-        return None
-    with open(out, "wb") as fh:
-        fh.write(r.content)
-    return out
-
-
 def speak(text, out):
     """Calm, mature Hindi male voice. Returns out, or None if it fails."""
-    if E.get("ELEVENLABS_API_KEY") and elevenlabs(text, out):
-        return out
     r = subprocess.run(["edge-tts", "--voice", E.get("VOICE") or "hi-IN-MadhurNeural",
-                        f"--pitch={E.get('VOICE_PITCH') or '-10Hz'}", f"--rate={E.get('VOICE_RATE') or '-6%'}", f"--volume={E.get('VOICE_SOFTNESS') or '-8%'}",
+                        f"--pitch={E.get('VOICE_PITCH') or '-18Hz'}", f"--rate={E.get('VOICE_RATE') or '-18%'}", f"--volume={E.get('VOICE_SOFTNESS') or '+0%'}",
                         "--text", text, "--write-media", out], capture_output=True, text=True, timeout=120)
     if r.returncode or not os.path.getsize(out):
         print("WARNING: voice failed, using music only:\n" + r.stderr[-300:])
@@ -156,7 +134,7 @@ def make_reel(card, out, music=None, hook=None, voices=None):
         if af:
             cmd.pop(af)
         cmd += ["-i", voices[0], "-i", voices[1]]
-        echo = E.get("VOICE_ECHO") or ("anull" if E.get("ELEVENLABS_API_KEY") else "bass=g=2,treble=g=-3,aecho=0.8:0.85:60:0.15")
+        echo = E.get("VOICE_ECHO") or "bass=g=4,aecho=0.8:0.8:60|120:0.25|0.15"
         mix = (f"[{a}:a]{bed},volume={E.get('BED_VOLUME') or '0.15'}[m];"
                f"[{a + 1}:a]{echo},adelay=200:all=1[q];[{a + 2}:a]{echo},adelay={int((hs + 0.3) * 1000)}:all=1[r];"
                "[m][q][r]amix=inputs=3:duration=first:normalize=0[au]")
