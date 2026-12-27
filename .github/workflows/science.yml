@@ -29,7 +29,11 @@ jobs:
         env:
           SECRETS_JSON: ${{ toJSON(secrets) }}
           SLOT: ${{ github.event.inputs.slot || (github.event.schedule == '45 1 * * *' && 'morning' || 'evening') }}
-          VOICE: en-IN-PrabhatNeural
+          VOICE: en-GB-MaisieNeural
+          VOICE_PITCH: "+0Hz"
+          VOICE_RATE: "+0%"
+          VOICE_SOFTNESS: "+0%"
+          COMMENTS_ENABLED: ${{ vars.COMMENTS_ENABLED }}
       - name: Save state
         run: |
           git config user.name "agent"
