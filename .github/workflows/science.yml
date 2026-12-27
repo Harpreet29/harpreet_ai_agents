@@ -1,0 +1,38 @@
+name: But Why science posts
+on:
+  schedule:                    # UTC. Only the evening run asks for approval.
+    - cron: "45 1 * * *"       # 07:15 IST -> publishes 08:00, no approval
+    - cron: "15 13 * * *"      # 18:45 IST -> publishes 20:00
+  workflow_dispatch:
+    inputs:
+      slot:
+        type: choice
+        options: [evening, morning]
+        default: evening
+permissions:
+  contents: write
+concurrency: science
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-core libfribidi0 ffmpeg
+      - run: pip install -r requirements.txt
+      - run: python -m science.post "$SLOT"
+        env:
+          SECRETS_JSON: ${{ toJSON(secrets) }}
+          SLOT: ${{ github.event.inputs.slot || (github.event.schedule == '45 1 * * *' && 'morning' || 'evening') }}
+          VOICE: en-IN-PrabhatNeural
+      - name: Save state
+        run: |
+          git config user.name "agent"
+          git config user.email "agent@users.noreply.github.com"
+          git add science/state.json
+          git diff --cached --quiet || (git commit -m "Update science state" && git pull --rebase && git push)
