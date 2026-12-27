@@ -1,6 +1,30 @@
 {
  "episode": 1,
- "pending": null,
- "used": [],
- "done": {}
+ "pending": {
+  "question": "Why do our fingertips wrinkle in water?",
+  "options": [
+   "Skin soaks up water and swells",
+   "Nerves tighten the blood vessels",
+   "Skin peels from too much water"
+  ],
+  "correct": 1,
+  "explanation": "Your nerves tell the tiny blood vessels under your fingertips to tighten, and that pulls the skin into wrinkles. It happens when your hands stay wet for a few minutes. These ridges may help you grip wet things better, a bit like the tread on a tyre.",
+  "wow": "People with certain nerve damage in their fingers don't get wrinkly fingertips in water at all.",
+  "hashtags": [
+   "#humanbody",
+   "#sciencefacts",
+   "#whyquiz",
+   "#didyouknow",
+   "#learnontiktok"
+  ],
+  "emoji": "🛁",
+  "theme": "Human body",
+  "media_id": "17893999083478958"
+ },
+ "used": [
+  "Why do our fingertips wrinkle in water?"
+ ],
+ "done": {
+  "evening": "2026-12-27"
+ }
 }
