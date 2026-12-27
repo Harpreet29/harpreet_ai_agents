@@ -27,6 +27,7 @@ from core.llm import ask_json
 from science import agent_tools, facebook, look
 
 STATE = "science/state.json"
+HASHTAGS = "#sciencefacts #sciencequiz #quiztime #didyouknow #sciencewhyy"  # Instagram allows 5
 SERIES = "ScienceWhy"
 THEMES = ["Human body", "Space", "Food and kitchen", "Animals and nature",
           "Everyday technology", "Myth or fact", "Weird everyday mysteries"]  # Mon..Sun
@@ -51,7 +52,7 @@ Pick a surprising everyday question with a well-established scientific answer. N
 Return ONLY JSON with keys:
 question (max 10 words), options (list of 3, each max 6 words, one correct, wrong ones tempting),
 correct (0, 1 or 2), explanation (max 55 words, spoken style, starts with the reason),
-wow (one related surprising fact, max 20 words), hashtags (list of 5),
+wow (one related surprising fact, max 20 words),
 emoji (one emoji that pictures the topic, without giving away the answer).
 Write the explanation and wow the way a warm, experienced school teacher would say them aloud.""")
     q["theme"] = theme
@@ -99,7 +100,7 @@ def build(slot, q, ep, handle, names=()):
     opts = q["options"]
     letter = "ABC"[q["correct"]]
     icon = q.get("emoji") or "\U0001F914"
-    tags = " ".join("#" + h.lstrip("#").replace(" ", "") for h in q["hashtags"][:5])
+    tags = HASHTAGS
     badge = f"Question #{ep}"
     if slot == "evening":
         ask = {"badge": badge, "title": q["question"], "options": opts}
@@ -110,9 +111,10 @@ def build(slot, q, ep, handle, names=()):
         screens.append(({"badge": badge, "icon": "\U0001F4AC", "title": "What do you think?",
                          "body": "Comment A, B or C. Answer tomorrow at 8 AM."},
                         "What do you think? Write your answer in the comments. We will discuss it tomorrow at eight.", 3))
-        caption = (f"{SERIES} #{ep}: {q['question']}\n\n" + "\n".join(f"{l}) {o}" for l, o in zip("ABC", opts))
+        caption = (f"Science quiz: {q['question']} ({SERIES} #{ep})\n\n" + "\n".join(f"{l}) {o}" for l, o in zip("ABC", opts))
                    + "\n\nWhat do you think? Comment A, B or C before you search. "
-                   "Correct answers may be named in tomorrow's post at 8 AM.")
+                   "Correct answers may be named in tomorrow's post at 8 AM."
+                   "\nSend this to a friend who would guess wrong!")
     else:
         screens = [({"badge": badge, "icon": icon, "kicker": "What did you guess?", "title": q["question"]},
                     "Good morning! Yesterday I asked you: " + q["question"], 2.5),
@@ -125,8 +127,9 @@ def build(slot, q, ep, handle, names=()):
                     "And here is something more. " + q["wow"], 3),
                    ({"badge": badge, "icon": "\U0001F319", "title": "Next question tonight, 8 PM"},
                     "Keep wondering. Your next question comes tonight at eight.", 2)]
-        caption = (f"{SERIES} #{ep} answer: {letter}) {opts[q['correct']]}\n\n{q['explanation']}\n\n"
-                   "Did you get it right? Tell us your score this week. Next question tonight, 8 PM.")
+        caption = (f"Science quiz answer: {q['question']} ({SERIES} #{ep})\n\n{letter}) {opts[q['correct']]}\n\n{q['explanation']}\n\n"
+                   "Did you get it right? Tell us your score this week. Next question tonight, 8 PM."
+                   "\nSend this to a friend who guessed wrong!")
     if names:  # only ever set for the morning post
         screens.insert(-1, ({"badge": badge, "icon": "\U0001F3C6", "kicker": "Got it right", "names": names},
                             "Well done to everyone on screen. You got it right!", 4))
