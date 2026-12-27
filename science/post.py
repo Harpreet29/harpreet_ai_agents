@@ -20,17 +20,15 @@ if not E.get("TELEGRAM_BOT_TOKEN_SCIENCE"):
     sys.exit("Missing secret: TELEGRAM_BOT_TOKEN_SCIENCE")
 E["TELEGRAM_BOT_TOKEN"] = E["TELEGRAM_BOT_TOKEN_SCIENCE"]
 
-from PIL import Image, ImageDraw
-
 from core import instagram, media, telegram
 from core.llm import ask_json
-from science import agent_tools, facebook
+from science import agent_tools, facebook, look
 
 STATE = "science/state.json"
-SERIES = "But Why?"
+SERIES = "ScienceWhy"
 THEMES = ["Human body", "Space", "Food and kitchen", "Animals and nature",
           "Everyday technology", "Myth or fact", "Weird everyday mysteries"]  # Mon..Sun
-W, H = 1080, 1920
+TEACHERS = ["en-IN-PrabhatNeural", "en-IN-NeerjaExpressiveNeural"]  # male, female
 
 
 def load():
@@ -51,53 +49,40 @@ Pick a surprising everyday question with a well-established scientific answer. N
 Return ONLY JSON with keys:
 question (max 10 words), options (list of 3, each max 6 words, one correct, wrong ones tempting),
 correct (0, 1 or 2), explanation (max 55 words, spoken style, starts with the reason),
-wow (one related surprising fact, max 20 words), hashtags (list of 5).""")
+wow (one related surprising fact, max 20 words), hashtags (list of 5),
+emoji (one emoji that pictures the topic, without giving away the answer).
+Write the explanation and wow the way a warm, experienced school teacher would say them aloud.""")
     q["theme"] = theme
     return q
 
 
-def card(path, blocks, handle):
-    """blocks: list of (text, size, colour, bold), centred on a dark gradient."""
-    img = Image.new("RGB", (W, H))
-    d = ImageDraw.Draw(img)
-    for y in range(H):
-        t = y / H
-        d.line([(0, y), (W, y)], fill=(int(18 - 10 * t), int(30 - 18 * t), int(84 - 50 * t)))
-    laid = []
-    for text, size, col, bold in blocks:
-        f = media.font(f"NotoSans-{'Bold' if bold else 'Regular'}.ttf", size)
-        laid.append((media.wrap(d, text, f, W - 180), f, size, col))
-    y = (H - sum(len(l) * int(s * 1.4) + 60 for l, _, s, _ in laid)) // 2
-    for lines, f, size, col in laid:
-        for line in lines:
-            d.text((W / 2, y), line, font=f, fill=col, anchor="ma")
-            y += int(size * 1.4)
-        y += 60
-    d.text((W / 2, H - 160), handle, font=media.font("NotoSans-Regular.ttf", 38), fill=(255, 200, 90), anchor="ms")
-    img.save(path, quality=95)
-
-
-def segment(img, out, say=None, secs=1.0):
-    """One still screen; lasts as long as its narration, or `secs` if silent."""
+def segment(bg, layer, out, say=None, secs=1.0):
+    """Slowly zooming background with still text on top; lasts as long as its narration, or `secs`."""
     voice = media.speak(say, out + ".mp3") if say else None
     if voice:
         secs = max(secs, media.seconds(voice) + 0.5)
         audio = ["-i", voice]
     else:
         audio = ["-f", "lavfi", "-i", "anullsrc=r=44100:cl=stereo"]
-    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-loop", "1", "-framerate", "30", "-i", img, *audio,
-                    "-af", "aresample=44100,apad", "-t", f"{secs:.2f}", "-c:v", "libx264", "-pix_fmt", "yuv420p",
-                    "-r", "30", "-c:a", "aac", "-ar", "44100", "-ac", "2", out], check=True)
+    frames = int(secs * 30) + 1
+    motion = (f"[0:v]scale=2160:3840,zoompan=z='1+0.02*on/{frames}':x='iw/2-(iw/zoom/2)':"
+              f"y='ih/2-(ih/zoom/2)':d={frames}:s=1080x1920:fps=30[b];[b][1:v]overlay,format=yuv420p[v]")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", bg, "-i", layer, *audio,
+                    "-filter_complex", motion, "-map", "[v]", "-map", "2:a", "-af", "aresample=44100,apad",
+                    "-t", f"{secs:.2f}", "-c:v", "libx264", "-r", "30",
+                    "-c:a", "aac", "-ar", "44100", "-ac", "2", out], check=True)
 
 
-def reel(screens, handle):
-    """screens: list of (blocks, narration, seconds)."""
+def reel(screens, handle, q, ep):
+    """screens: list of (view, narration, seconds)."""
     os.makedirs("out/science", exist_ok=True)
+    bg = "out/science/bg.jpg"
+    look.background(bg)
     parts = []
-    for i, (blocks, say, secs) in enumerate(screens):
-        img, mp4 = f"out/science/{i}.jpg", f"out/science/{i}.mp4"
-        card(img, blocks, handle)
-        segment(img, mp4, say, secs)
+    for i, (view, say, secs) in enumerate(screens):
+        layer, mp4 = f"out/science/{i}.png", f"out/science/{i}.mp4"
+        look.overlay(layer, view, handle)
+        segment(bg, layer, mp4, say, secs)
         parts.append(f"file '{i}.mp4'")
     with open("out/science/list.txt", "w") as fh:
         fh.write("\n".join(parts))
@@ -107,41 +92,44 @@ def reel(screens, handle):
     return out
 
 
-GOLD, WHITE, GREEN = (255, 200, 90), (255, 255, 255), (110, 230, 140)
-
-
 def build(slot, q, ep, handle, names=()):
-    opts = [f"{l})  {o}" for l, o in zip("ABC", q["options"])]
-    right = opts[q["correct"]]
-    title = (f"{SERIES} #{ep}", 56, GOLD, True)
-    question = (q["question"], 82, WHITE, True)
-    listed = [(o, 56, WHITE, False) for o in opts]
+    E["VOICE"] = TEACHERS[ep % 2]  # female on odd episodes, male on even; same voice for question and answer
+    opts = q["options"]
+    letter = "ABC"[q["correct"]]
+    icon = q.get("emoji") or "\U0001F914"
     tags = " ".join("#" + h.lstrip("#").replace(" ", "") for h in q["hashtags"][:5])
+    badge = f"Question #{ep}"
     if slot == "evening":
-        screens = [([title, question], q["question"], 2.5),
-                   ([question, *listed], "Is it A, " + q["options"][0] + ". B, " + q["options"][1]
-                    + ". Or C, " + q["options"][2] + "?", 4)]
-        screens += [([question, *listed, (n, 150, GOLD, True)], None, 1.0) for n in "321"]
-        screens.append(([("What do you think?", 80, GOLD, True), ("Comment A, B or C", 64, WHITE, True), ("Answer tomorrow at 8 AM", 56, WHITE, False)],
-                        "What do you think? Tell me in the comments. Answer tomorrow at eight.", 3))
-        caption = (f"{SERIES} #{ep}: {q['question']}\n\n" + "\n".join(opts)
+        ask = {"badge": badge, "title": q["question"], "options": opts}
+        screens = [({"badge": badge, "icon": icon, "kicker": "Can you guess?", "title": q["question"]},
+                    "Here is today's question. " + q["question"], 2.5),
+                   (ask, f"Is it A, {opts[0]}. B, {opts[1]}. Or C, {opts[2]}?", 4)]
+        screens += [({**ask, "count": n}, None, 1.0) for n in "321"]
+        screens.append(({"badge": badge, "icon": "\U0001F4AC", "title": "What do you think?",
+                         "body": "Comment A, B or C. Answer tomorrow at 8 AM."},
+                        "What do you think? Write your answer in the comments. We will discuss it tomorrow at eight.", 3))
+        caption = (f"{SERIES} #{ep}: {q['question']}\n\n" + "\n".join(f"{l}) {o}" for l, o in zip("ABC", opts))
                    + "\n\nWhat do you think? Comment A, B or C before you search. "
                    "Correct answers may be named in tomorrow's post at 8 AM.")
     else:
-        screens = [([title, question, ("What did you guess?", 56, GOLD, False)],
-                    "Yesterday I asked: " + q["question"], 2.5),
-                   ([("The answer is", 56, WHITE, False), (right, 78, GREEN, True)],
-                    "The answer is " + "ABC"[q["correct"]] + ". " + q["options"][q["correct"]], 2),
-                   ([("But why?", 72, GOLD, True), (q["explanation"], 56, WHITE, False)], q["explanation"], 5),
-                   ([("Bonus", 72, GOLD, True), (q["wow"], 60, WHITE, False)], q["wow"], 3),
-                   ([("Next question tonight, 8 PM", 72, GOLD, True)], "Next question tonight at eight.", 2)]
-        caption = (f"{SERIES} #{ep} answer: {right}\n\n{q['explanation']}\n\n"
+        screens = [({"badge": badge, "icon": icon, "kicker": "What did you guess?", "title": q["question"]},
+                    "Good morning! Yesterday I asked you: " + q["question"], 2.5),
+                   ({"badge": badge, "kicker": "The answer is " + letter, "title": q["question"],
+                     "options": opts, "correct": q["correct"]},
+                    f"The correct answer is {letter}. {opts[q['correct']]}.", 3),
+                   ({"badge": badge, "icon": icon, "kicker": "Here is why", "body": q["explanation"]},
+                    "Let us understand why. " + q["explanation"], 5),
+                   ({"badge": badge, "icon": "\U0001F4A1", "kicker": "Bonus fact", "body": q["wow"]},
+                    "And here is something more. " + q["wow"], 3),
+                   ({"badge": badge, "icon": "\U0001F319", "title": "Next question tonight, 8 PM"},
+                    "Keep wondering. Your next question comes tonight at eight.", 2)]
+        caption = (f"{SERIES} #{ep} answer: {letter}) {opts[q['correct']]}\n\n{q['explanation']}\n\n"
                    "Did you get it right? Tell us your score this week. Next question tonight, 8 PM.")
     if names:  # only ever set for the morning post
-        screens.insert(-1, ([("Got it right", 72, GOLD, True), *[("@" + n, 52, WHITE, False) for n in names]],
+        screens.insert(-1, ({"badge": badge, "icon": "\U0001F3C6", "kicker": "Got it right", "names": names},
                             "Well done to everyone on screen. You got it right!", 4))
         caption += "\n\nWell done: " + " ".join("@" + n for n in names)
-    return reel(screens, handle), f"{caption}\n\n{tags}"
+    return reel(screens, handle, q, ep), f"{caption}\n\n{tags}"
 
 
 def approve(token, deadline):
