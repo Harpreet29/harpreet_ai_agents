@@ -12,6 +12,8 @@ import sys
 import time
 from zoneinfo import ZoneInfo
 
+import requests
+
 from core.common import E, load_secrets_json
 
 load_secrets_json()
@@ -135,7 +137,12 @@ def build(slot, q, ep, handle, names=()):
 def approve(token, deadline):
     offset = None
     while time.time() < deadline:
-        offset, taps = telegram.poll(offset)
+        try:
+            offset, taps = telegram.poll(offset)
+        except requests.RequestException as e:  # a dropped connection must not end the run
+            print(f"WARNING: Telegram check failed ({type(e).__name__}), retrying")
+            time.sleep(10)
+            continue
         for decision, name, tok in taps:
             if name == "science" and tok == token:
                 return decision == "yes"
