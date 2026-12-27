@@ -152,10 +152,10 @@ def approve(token, deadline):
 def account():
     """Only ever the ScienceWhy account. There is deliberately no fallback to the main account."""
     if not (E.get("IG_USER_ID_SCIENCE") and E.get("IG_ACCESS_TOKEN_SCIENCE")):
-        msg = "Nothing posted: add the secrets IG_USER_ID_SCIENCE and IG_ACCESS_TOKEN_SCIENCE for Science-whyy."
+        msg = "Nothing posted: add the secrets IG_USER_ID_SCIENCE and IG_ACCESS_TOKEN_SCIENCE for @science.whyy."
         telegram.say(msg)
         sys.exit(msg)
-    return E.get("HANDLE_SCIENCE") or "@science-whyy", E["IG_USER_ID_SCIENCE"], E["IG_ACCESS_TOKEN_SCIENCE"]
+    return E.get("HANDLE_SCIENCE") or "@science.whyy", E["IG_USER_ID_SCIENCE"], E["IG_ACCESS_TOKEN_SCIENCE"]
 
 
 def publish_at(now, hour, path, caption, user, access):
