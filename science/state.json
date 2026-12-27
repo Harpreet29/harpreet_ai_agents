@@ -1,1 +1,30 @@
-{"episode": 1, "pending": null, "used": [], "done": {}}
+{
+ "episode": 1,
+ "pending": {
+  "question": "Why do our fingers get wrinkly in water?",
+  "options": [
+   "Skin soaks up water and swells",
+   "Nerves tighten the skin on purpose",
+   "Water washes away skin oils"
+  ],
+  "correct": 1,
+  "explanation": "Your nerves tell tiny blood vessels under the skin of your fingers to narrow, and that pulls the skin into wrinkles. Scientists think this gives you better grip on wet things, a bit like treads on a tyre. It is not the skin swelling up from soaking.",
+  "wow": "People with certain nerve damage in a finger often don't get wrinkles on that finger in water.",
+  "hashtags": [
+   "#sciencefacts",
+   "#humanbody",
+   "#whyquiz",
+   "#didyouknow",
+   "#learnon reels"
+  ],
+  "emoji": "🛁",
+  "theme": "Human body",
+  "media_id": "18069194309659233"
+ },
+ "used": [
+  "Why do our fingers get wrinkly in water?"
+ ],
+ "done": {
+  "evening": "2026-12-27"
+ }
+}
