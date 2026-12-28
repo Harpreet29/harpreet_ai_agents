@@ -6,6 +6,8 @@ from core.llm import ask_json
 
 SERIES = "शिव पुराण सीख"
 SERIES_START = "2026-12-23"  # posts from this date are numbered 1, 2, 3...
+# Fixed set that brings views for this page. Instagram allows 5.
+HASHTAGS = ["#LordShiva", "#Mahadev", "#HarHarMahadev", "#OmNamahShivaya", "#ShivBhakt"]
 SEND_LINE = "जिसे आज इसकी आवश्यकता हो, उन्हें यह अवश्य भेजें। 🙏"
 
 # Which GitHub secrets belong to this account.
@@ -35,14 +37,15 @@ def next_part():
 
 
 def generate(now, recent):
-    """Return a dict with: heading, shloka, source, meaning, caption, hashtags (list of 5)."""
+    """Return a dict with: heading, shloka, source, meaning, caption, hashtags."""
     deity = topic(now)
     c = ask_json(f"""Create today's Hindi devotional Instagram post about {deity}. Date: {now:%A, %d %B %Y}.
 Rules:
 - Use a well-known verse or mantra you are fully sure of (Shiv Purana) and give its exact source. If you are not sure of the exact wording, leave "shloka" empty and give only a short teaching with the general source.
 - Do not reuse these recent sources: {recent}
 - Write in shuddh, Sanskrit-rooted Hindi in a calm Vedic, shastric tone, like a learned pandit or kathavachak speaking (words like कल्याण, भक्ति, शांति, धर्म, कृपा). Avoid English and Urdu words. Use short sentences, with । for natural pauses. Warm and reverent. No miracle or superstition claims, no politics, no comparing religions. The image has a photo, make sure you do not write on top of the face in the image.
-Return ONLY JSON with keys: heading, shloka, source, meaning, caption, hashtags.
-Write heading and meaning in pure, natural, grammatically correct Hindi that sounds good read aloud: short sentences, clear punctuation, no English words. heading: the hook, a curious question of max 8 words that the meaning answers. shloka: max 2 lines. meaning: max 35 words. caption: max 50 words, ends with one genuine question about the viewer's own life or learning. Never ask people to type, like, share or follow. hashtags: list of exactly 5, mix of Hindi and English.""")
+Return ONLY JSON with keys: heading, shloka, source, meaning, caption.
+Write heading and meaning in pure, natural, grammatically correct Hindi that sounds good read aloud: short sentences, clear punctuation, no English words. heading: the hook, a curious question of max 8 words that the meaning answers. shloka: max 2 lines. meaning: max 35 words. caption: max 50 words, ends with one genuine question about the viewer's own life or learning. Never ask people to type, like, share or follow.""")
+    c["hashtags"] = HASHTAGS
     c["caption"] = f"{SERIES} {next_part()}\n\n{c['caption']}\n\n{SEND_LINE}"
     return c
