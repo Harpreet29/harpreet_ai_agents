@@ -1,8 +1,6 @@
 name: But Why science posts
 on:
-  schedule:                    # UTC. Only the evening run asks for approval.
-    - cron: "45 1 * * *"       # 07:15 IST -> publishes 08:00, no approval
-    - cron: "15 13 * * *"      # 18:45 IST -> publishes 20:00
+  # Started by cron-job.org: 07:30 IST (slot=morning) and 18:45 IST (slot=evening).
   workflow_dispatch:
     inputs:
       slot:

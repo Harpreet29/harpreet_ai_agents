@@ -1,7 +1,6 @@
 name: Daily devotional post
 on:
-  schedule:
-    - cron: "30 22 * * *"   # 07:00 IST (cron is in UTC). GitHub can start scheduled runs a few minutes late.
+  # Started by cron-job.org at 07:00 IST.
   workflow_dispatch:         # run it by hand to test
     inputs:
       agents:
