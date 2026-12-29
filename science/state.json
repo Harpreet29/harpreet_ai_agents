@@ -1,25 +1,12 @@
 {
- "episode": 2,
- "pending": {
-  "question": "Why do astronauts float inside the space station?",
-  "options": [
-   "There is no gravity up there",
-   "They are constantly falling around Earth",
-   "The station spins to cancel gravity"
-  ],
-  "correct": 1,
-  "explanation": "Because they are always falling! The station and the astronauts fall together around Earth, moving sideways so fast that they keep missing the ground. Gravity is still pulling, almost as strongly as down here. Since everything falls together, the astronauts feel weightless, like they are floating.",
-  "wow": "The space station zooms at about 28,000 kilometres per hour and circles Earth every 90 minutes!",
-  "emoji": "🛰️",
-  "theme": "Space",
-  "media_id": "18384332986242480"
- },
+ "episode": 3,
+ "pending": null,
  "used": [
   "Why do our fingertips wrinkle in water?",
   "Why do astronauts float inside the space station?"
  ],
  "done": {
   "evening": "2026-12-28",
-  "morning": "2026-12-28"
+  "morning": "2026-12-29"
  }
 }
