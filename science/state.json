@@ -1,13 +1,27 @@
 {
  "episode": 4,
- "pending": null,
+ "pending": {
+  "question": "Why do cat eyes glow in car headlights?",
+  "options": [
+   "They soak up sunlight all day",
+   "A mirror-like layer reflects light",
+   "They make their own light"
+  ],
+  "correct": 1,
+  "explanation": "A mirror-like layer at the back of their eyes bounces light back out. It's called the tapetum lucidum. Light that missed their sensors gets a second chance, so cats see well in dim light. Your headlights simply bounce back at you.",
+  "wow": "Cows, dogs and deer have it too, but humans don't. That's why we need torches at night.",
+  "emoji": "🔦",
+  "theme": "Animals and nature",
+  "media_id": "17923606392492730"
+ },
  "used": [
   "Why do our fingertips wrinkle in water?",
   "Why do astronauts float inside the space station?",
-  "Why does popcorn pop when heated?"
+  "Why does popcorn pop when heated?",
+  "Why do cat eyes glow in car headlights?"
  ],
  "done": {
-  "evening": "2026-12-29",
+  "evening": "2026-12-30",
   "morning": "2026-12-30"
  }
 }
