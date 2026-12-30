@@ -1,19 +1,6 @@
 {
- "episode": 3,
- "pending": {
-  "question": "Why does popcorn pop when heated?",
-  "options": [
-   "Hot air inside makes it expand",
-   "Water inside turns into steam",
-   "The oil inside catches fire"
-  ],
-  "correct": 1,
-  "explanation": "Each kernel hides a tiny drop of water. When it heats up, the water turns into steam. The hard shell traps it, so the pressure builds and builds, until pop! The shell bursts and the soft starch puffs out. So it's the water, not the oil, doing the work.",
-  "wow": "Inside the kernel, the pressure reaches about nine times normal air pressure before it bursts. That's quite a squeeze!",
-  "emoji": "🍿",
-  "theme": "Food and kitchen",
-  "media_id": "18126299131986963"
- },
+ "episode": 4,
+ "pending": null,
  "used": [
   "Why do our fingertips wrinkle in water?",
   "Why do astronauts float inside the space station?",
@@ -21,6 +8,6 @@
  ],
  "done": {
   "evening": "2026-12-29",
-  "morning": "2026-12-29"
+  "morning": "2026-12-30"
  }
 }
