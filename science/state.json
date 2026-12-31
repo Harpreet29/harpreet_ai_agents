@@ -1,14 +1,28 @@
 {
  "episode": 5,
- "pending": null,
+ "pending": {
+  "question": "Why does your phone ignore touches through gloves?",
+  "options": [
+   "Gloves are too thick to press",
+   "Screens sense your finger's electricity",
+   "Gloves block your body heat"
+  ],
+  "correct": 1,
+  "explanation": "Because your touchscreen doesn't feel pressure, it feels electricity. Your finger conducts a tiny charge, and that changes the screen's electric field right where you touch. Normal gloves don't conduct, so the screen feels nothing. It's not about pushing harder at all.",
+  "wow": "Touchscreen gloves have metal threads in the fingertips, so the screen can feel you right through them.",
+  "emoji": "👆",
+  "theme": "Everyday technology",
+  "media_id": "18296458036289919"
+ },
  "used": [
   "Why do our fingertips wrinkle in water?",
   "Why do astronauts float inside the space station?",
   "Why does popcorn pop when heated?",
-  "Why do cat eyes glow in car headlights?"
+  "Why do cat eyes glow in car headlights?",
+  "Why does your phone ignore touches through gloves?"
  ],
  "done": {
-  "evening": "2026-12-30",
+  "evening": "2026-12-31",
   "morning": "2026-12-31"
  }
 }
