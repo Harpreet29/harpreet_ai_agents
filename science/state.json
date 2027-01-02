@@ -1,16 +1,30 @@
 {
  "episode": 7,
- "pending": null,
+ "pending": {
+  "question": "Why does a seashell sound like the ocean?",
+  "options": [
+   "It traps old ocean sounds",
+   "Your blood rushing in your ear",
+   "The shell boosts nearby noise"
+  ],
+  "correct": 2,
+  "explanation": "The shell's hollow shape boosts the tiny background sounds around you. Those sounds bounce inside and make some pitches louder, creating a soft whoosh, just like waves. So you're really hearing the room, not the sea!",
+  "wow": "Even an empty cup held to your ear makes that same ocean sound. Go on, try it!",
+  "emoji": "🐚",
+  "theme": "Weird everyday mysteries",
+  "media_id": "17890602540511028"
+ },
  "used": [
   "Why do our fingertips wrinkle in water?",
   "Why do astronauts float inside the space station?",
   "Why does popcorn pop when heated?",
   "Why do cat eyes glow in car headlights?",
   "Why does your phone ignore touches through gloves?",
-  "Why does metal feel colder than wood?"
+  "Why does metal feel colder than wood?",
+  "Why does a seashell sound like the ocean?"
  ],
  "done": {
-  "evening": "2027-01-01",
+  "evening": "2027-01-02",
   "morning": "2027-01-02"
  }
 }
