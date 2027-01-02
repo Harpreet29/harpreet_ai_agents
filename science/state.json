@@ -1,19 +1,6 @@
 {
- "episode": 6,
- "pending": {
-  "question": "Why does metal feel colder than wood?",
-  "options": [
-   "Metal is truly colder",
-   "Metal pulls heat from skin faster",
-   "Wood makes its own warmth"
-  ],
-  "correct": 1,
-  "explanation": "Metal pulls heat out of your hand much faster than wood does. Both are actually the same room temperature. Your skin doesn't measure temperature, it senses how quickly heat leaves your body. Fast heat loss feels cold. So the chill is a little trick your skin plays on you!",
-  "wow": "On a hot day, metal feels burning hot for the same reason: it pushes heat into you fast.",
-  "emoji": "🚪",
-  "theme": "Myth or fact",
-  "media_id": "18118097783251940"
- },
+ "episode": 7,
+ "pending": null,
  "used": [
   "Why do our fingertips wrinkle in water?",
   "Why do astronauts float inside the space station?",
@@ -24,6 +11,6 @@
  ],
  "done": {
   "evening": "2027-01-01",
-  "morning": "2027-01-01"
+  "morning": "2027-01-02"
  }
 }
